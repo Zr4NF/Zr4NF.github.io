@@ -1,0 +1,36 @@
+<script>
+(() => {
+  const input = document.querySelector('input#search');
+  if (!input) return;
+  const root = "{{ '/assets/js/lunr/' | relative_url }}";
+  let pending, timer, ready = false;
+  function start() {
+    if (pending) return;
+    pending = Promise.all(['lunr.min.js', 'lunr-store.js'].map(load))
+      .then(() => load('lunr-en.js'))
+      .then(() => jQuery(() => {
+        ready = true;
+        if (input.value) jQuery(input).trigger('keyup');
+      }))
+      .catch(() => { pending = null; });
+  }
+  function load(file) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = root + file;
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+  }
+  document.querySelectorAll('.search__toggle').forEach(button => button.addEventListener('click', start));
+  input.addEventListener('focus', start);
+  input.addEventListener('input', () => {
+    start();
+    if (!ready) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => jQuery(input).trigger('keyup'), 120);
+  });
+  input.addEventListener('keyup', () => clearTimeout(timer));
+})();
+</script>
